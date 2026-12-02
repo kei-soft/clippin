@@ -1,0 +1,26 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.0.9</Version> <!-- 설치 파일(installer\Package.wxs)의 Version과 맞춘다 -->
+    <!-- ThemeMode(Fluent)는 .NET 10에서 아직 experimental -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <!-- obsolete 클립보드 API는 바로 잡는다 -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS0618</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="logo.png" /> <!-- 사이드바 로고 (고해상도 원본) -->
+    <Resource Include="app.ico" /> <!-- 트레이/창 아이콘용 (exe 아이콘은 ApplicationIcon) -->
+    <!-- 공용 테마: 원본은 한 곳(_Shared)에만 두고 링크로 가져온다 -->
+    <Page Include="..\_Shared\ZipRushTheme\ZipRushTheme.xaml" Link="ZipRushTheme.xaml" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+  </ItemGroup>
+
+</Project>

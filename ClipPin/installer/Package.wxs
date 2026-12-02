@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ClipPin 설치 패키지 (WiX 6, MSI).
+  - 사용자 단위(perUser) 설치: 관리자 권한 없이 %LOCALAPPDATA%\Programs\ClipPin 에 설치된다.
+  - 설치 마법사(시작 → 사용 조건 → 설치 위치 → 진행 → 완료+지금 실행). 이미 설치돼 있으면 복구/제거 선택 화면이 뜬다.
+  - 제어판(설정 > 앱 > 설치된 앱)에 등록되어 거기서 삭제할 수 있다.
+  - UpgradeCode는 고정값이다. 바꾸면 이전 버전과 같은 제품으로 인식하지 못해 업그레이드가 깨진다.
+  - 버전은 ClipPin.csproj의 Version 한 곳에서만 관리한다. build.ps1이 읽어서 -d Version=... 으로 넘긴다.
+    새 빌드를 배포할 때는 이 값을 올려야 업그레이드로 인식된다.
+  빌드: installer\build.ps1
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="ClipPin" Manufacturer="Jun" Version="$(Version)" Language="1042"
+           UpgradeCode="96456916-EFDC-44A6-89FE-63259E2AF1D4" Scope="perUser" Compressed="yes">
+
+    <!-- 새 버전을 위에 설치하면 이전 버전을 자동으로 교체. 같은 버전을 다시 빌드한 MSI도 덮어쓴다 -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="ClipPin의 더 높은 버전이 이미 설치되어 있습니다." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- 제어판 목록에 표시될 아이콘과 정보 -->
+    <Icon Id="AppIcon" SourceFile="..\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="클립보드 기록 관리 프로그램" />
+
+    <!-- 설치 위치: %LOCALAPPDATA%\Programs\ClipPin -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="ClipPin" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="ClipPin" Level="1">
+      <ComponentRef Id="MainExe" />
+    </Feature>
+
+    <!--
+      사용자 프로필에 설치하는 구성 요소는 파일이 아니라 HKCU 레지스트리 값이 KeyPath여야 한다(ICE38).
+      시작 메뉴 바로가기는 exe 파일 아래에 둬서 자동으로 그 파일을 가리키게 한다.
+    -->
+    <!-- 레지스트리 KeyPath + 파일 조합은 GUID 자동 생성(*)이 안 되므로 고정값을 쓴다 (바꾸지 말 것) -->
+    <Component Id="MainExe" Directory="INSTALLFOLDER" Guid="3E58F3A4-DD24-423C-9564-F0CCB6518357">
+      <RegistryValue Root="HKCU" Key="Software\ClipPin" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      <File Id="ClipPinExe" Source="publish\ClipPin.exe">
+        <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="ClipPin"
+                  WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="no" />
+      </File>
+      <!-- 앱 설정에서 켠 "Windows 시작 시 자동 실행" 항목도 삭제할 때 같이 지운다 -->
+      <RemoveRegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="ClipPin" />
+    </Component>
+
+    <!-- ===== 설치 마법사 ===== -->
+    <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />
+    <WixVariable Id="WixUIDialogBmp" Value="dialog.bmp" />   <!-- 환영·완료 화면 (493x312) -->
+    <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />   <!-- 나머지 화면 상단 (493x58) -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+
+    <!-- 완료 화면의 "지금 실행" 체크박스 (기본 켜짐). 처음 설치할 때만 실행한다 -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="ClipPin 지금 실행" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="LaunchApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]ClipPin.exe&quot;"
+                  Return="asyncNoWait" Impersonate="yes" />
+
+    <ui:WixUI Id="WixUI_InstallDir" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

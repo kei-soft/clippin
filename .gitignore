@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+installer/publish/
+installer/*.msi
+installer/*.wixpdb
+*.user
